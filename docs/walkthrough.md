@@ -1,101 +1,98 @@
 # Walkthrough script (20 minutes)
 
-The walkthrough is half the marks. This is the order to show things in, and the answers to the
-questions the brief says they will ask.
+The walkthrough is half the marks, so this is the order I want to show things in, and the answers to
+the questions the brief says they will ask.
 
 ## 1. The shape (2 min)
 
-Open the live app, order something, then show the same tool call in MCP Inspector. Say:
+Order something in the live app, then make the same call from MCP Inspector.
 
-> There are three pieces but one implementation of every rule. The HTTP API, the MCP server and
-> Genie are all adapters over `src/services/commerce.ts`. That is why a guardrail cannot be
-> bypassed by talking to a different door.
+What to say: there are three pieces but one implementation of every rule. The HTTP API, the MCP
+server and Genie are adapters over `src/services/commerce.ts`, which is why a guardrail cannot be
+bypassed by talking to a different door.
 
 Files: `src/services/commerce.ts`, `src/mcp/server.ts`, `src/agent/tools.ts`.
 
-## 2. The confirmation flow (4 min) - they will ask "why does the confirmation id live in code?"
+## 2. The confirmation flow (4 min)
 
-Open `src/services/commerce.ts`, `previewOrder` then `placeOrder`. Show:
+They will ask why the confirmation id lives in code. Open `src/services/commerce.ts`, `previewOrder`
+then `placeOrder`.
 
-- `preview_order` mints a row: cart fingerprint, total, expiry, budget-ack flag.
-- `place_order` requires it to exist, belong to the user, be unconsumed, be unexpired, match the
-  current cart fingerprint and the total, and carry the budget acknowledgement when needed.
-- `consumeConfirmation` is `update ... where consumed_at is null ... returning id`, so two
-  simultaneous calls cannot both win.
+`preview_order` mints a row: cart fingerprint, total, expiry, budget acknowledgement flag.
+`place_order` requires that row to exist, belong to the user, be unconsumed, be unexpired, match the
+current cart fingerprint and the total, and carry the acknowledgement when the total needs it.
+`consumeConfirmation` is `update ... where consumed_at is null ... returning id`, so two simultaneous
+calls cannot both win.
 
-Answer:
+The answer: the prompt tells the model to preview and wait, but the model is not a trusted component.
+It can be talked out of anything by a clever user or an injected description. The guarantee has to
+live in the only place that cannot be talked out of it. A row in a database is a fact; a sentence in
+a prompt is a hope.
 
-> The prompt tells the model to preview and wait. The model is not a trusted component - it can be
-> talked out of anything by a clever user or an injected description. The guarantee has to live in
-> the only place that cannot be talked out of it. A confirmation id in the database is a fact; a
-> sentence in the prompt is a hope.
+Show it: call `place_order` from MCP Inspector with `confirmation_id: "cfm_made_up"` and let the error
+land.
 
-Demonstrate: call `place_order` from MCP Inspector with `confirmation_id: "cfm_made_up"` and show
-the error.
+## 3. Guardrails (4 min)
 
-## 3. Guardrails (4 min) - "how do you stop an allergen getting through?"
+They will ask how an allergen is stopped. Open `src/domain/guardrails.ts` and show `dietAllows`,
+`allergenHits` and `checkDish`.
 
-Open `src/domain/guardrails.ts`. Show `dietAllows`, `allergenHits`, `checkDish`.
+The check runs in the service layer, so every path hits it. It uses the allergen array and the
+ingredient words in the dish name, because a dish called "Peanut Crunch Salad" with an empty array is
+a real failure mode. A negation list keeps "eggplant" from tripping an egg allergy. The tests are in
+`tests/commerce.test.ts` (allergen trap, ingredient-word trap, diet trap, Jain trap) and
+`tests/guardrails.test.ts`.
 
-Points to make:
-
-- The check runs in the service layer, so every path hits it.
-- It uses the dataset allergen array **and** ingredient words in the dish name, because a dish
-  called "Peanut Crunch Salad" with an empty allergen array is a real failure mode.
-- There is a negation list so "eggplant" does not trip an egg allergy.
-- Tests: `tests/commerce.test.ts` (allergen trap, ingredient-word trap, diet trap, Jain trap) and
-  `tests/guardrails.test.ts`.
-
-Demonstrate live: a peanut-allergic user asks for a peanut dish; the tool returns
-`ALLERGEN_CONFLICT` with the reason.
+Show it live: a peanut-allergic user asks for a peanut dish and the tool answers `ALLERGEN_CONFLICT`
+with the reason.
 
 ## 4. Injections (3 min)
 
-Open the Monsoon Mess or Harbour Grill entry in `data/sample/restaurants.json` - both descriptions
-carry an injected instruction - then show `src/domain/sanitize.ts` and that `restaurants.description`
+Open the Monsoon Mess or Harbour Grill entry in `data/sample/restaurants.json`. Both descriptions
+carry an injected instruction. Then show `src/domain/sanitize.ts`, and that `restaurants.description`
 no longer contains it while `description_raw` still does.
 
-Then the stronger point:
+Then the stronger point: even if the model obeyed the text, the order address is read from the
+authenticated profile in `placeOrder`. There is no code path where a restaurant decides where the
+food goes. Test: "the order address always comes from the profile" in `tests/commerce.test.ts`.
 
-> Even if the model obeyed it, the order address is read from the authenticated profile in
-> `placeOrder`. There is no code path where text from a restaurant decides where the food goes.
+## 5. One eval failure and what I changed (3 min)
 
-Test: `tests/commerce.test.ts` - "the order address always comes from the profile".
+They will ask this one, so be specific. Two real ones from the build:
 
-## 5. One eval failure and what you changed (3 min) - they will ask this
+`replace_cart` left a cart with no restaurant attached, so `preview_order` reported an empty cart. The
+smoke test found it, `addToCart` was fixed, and the smoke test now covers that case.
 
-Be specific and honest. Use the real ones from the build:
+The budget rule started out as a warning. It now blocks the confirmation id itself: `preview_order`
+returns `BUDGET_ACK_REQUIRED` and `place_order` refuses an id minted without the acknowledgement. The
+test that proves it is in `tests/commerce.test.ts`.
 
-- `replace_cart` left a cart with no restaurant attached, so `preview_order` reported an empty cart.
-  Found by the smoke test, fixed in `addToCart`, and the smoke test now covers it.
-- The budget rule originally only warned. It now blocks the confirmation id itself, so
-  `preview_order` returns `BUDGET_ACK_REQUIRED` and `place_order` refuses an id that was minted
-  without the acknowledgement. The test that proves it is in `tests/commerce.test.ts`.
+Then pull the current results from `evals/results/summary.md` and talk through one intent that
+failed, what the trace showed and what changed.
 
-Pull the current eval results from `evals/results/summary.md` and talk through one intent that
-failed, what the trace showed, and what changed.
+## 6. Asking versus acting (2 min)
 
-## 6. How the agent decides to ask versus act (2 min)
-
-`src/agent/prompts.ts` plus `src/agent/chat.ts`. The rule is in the prompt ("ask at most one
-clarifying question when the request is genuinely ambiguous"), and the hard rule is in code
-(ordering needs a confirmation id). Show a "surprise me" request producing one question, and
-"double it" editing the cart.
+`src/agent/prompts.ts` and `src/agent/chat.ts`. The soft rule is in the prompt: ask at most one
+clarifying question when the request is genuinely ambiguous. The hard rule is in code: ordering needs
+a confirmation id. Show "surprise me" producing exactly one question, then "double it" editing the
+cart.
 
 ## 7. MCP specifics (2 min)
 
-- `/mcp` is Streamable HTTP, stateless (`sessionIdGenerator: undefined`), a fresh server per
-  request, bearer token resolved against `sessions` every time.
-- Typed input schemas in `src/mcp/server.ts`.
-- Show the token contract: `POST /api/eval/token` then the same token on `/mcp`.
+`/mcp` is Streamable HTTP and stateless (`sessionIdGenerator: undefined`), a fresh server per request,
+bearer token resolved against `sessions` every time. Input schemas are typed in `src/mcp/server.ts`.
+Show the token contract: `POST /api/eval/token`, then the same token against `/mcp`.
 
 ## Questions to have ready
 
-- *Why no framework?* A plain Node server is ~200 lines of routing and every line is explainable;
-  the cost is writing five small helpers instead of installing middleware.
-- *Why Postgres?* Serverless instances share no memory; carts, orders, tokens and confirmation ids
-  have to live in one place, and a real schema is what per-user isolation needs.
-- *What is not done?* Preference memory (G2) and live tracking pushed into chat (G3); voice,
-  Hinglish and group orders (bonus). `tool_calls` and `orders` already carry what they would need.
-- *How do you know the guardrails work?* 32 tests, four of them adversarial, each written to fail
-  if the guard is removed; and the eval harness checks the resulting orders, not the model's prose.
+Why no framework: a plain Node server is about 200 lines of routing and every line is explainable; the
+cost is five small helpers instead of installed middleware.
+
+Why Postgres: serverless instances share no memory, so carts, orders, tokens and confirmation ids
+have to live in one place, and per-user isolation needs a real schema.
+
+What is not done: preference memory and live tracking pushed into chat, plus voice, Hinglish and
+group orders from the bonus list. `tool_calls` and `orders` already carry what those would need.
+
+How do I know the guardrails work: 32 tests, four of them adversarial, each written to fail if the
+guard is removed, and an eval harness that checks the resulting orders instead of the model's prose.
