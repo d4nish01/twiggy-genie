@@ -1,0 +1,23 @@
+name: bootstrap
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the archive and commit the tree
+        run: |
+          set -e
+          if [ ! -f twiggy-genie.zip ]; then echo "no archive, nothing to do"; exit 0; fi
+          unzip -o twiggy-genie.zip -d .
+          rm -f twiggy-genie.zip
+          git config user.name "Twiggy Genie"
+          git config user.email "dev@twiggy.local"
+          git add -A
+          git commit -m "Add the Twiggy Genie source tree"
+          git push
