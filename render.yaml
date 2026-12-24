@@ -1,0 +1,22 @@
+# One-click deploy blueprint for Render (free tier, no card).
+# Postgres lives on Neon; this service is stateless.
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: node src/server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TOKEN_PEPPER
+        generateValue: true
+      - key: APP_URL
+        sync: false
