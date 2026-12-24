@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy Genie - MCP</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="logo">twiggy</span><span class="divider"></span><span class="product">MCP</span></div>
+      <nav class="topnav"><a href="/">Back to Genie</a></nav>
+    </header>
+    <main class="card" style="max-width: 820px; margin: 30px auto">
+      <h1 style="margin-top: 0">Connect an AI assistant to Twiggy</h1>
+      <p class="muted">Twiggy exposes its catalogue, cart and orders as MCP tools. Any MCP-capable assistant can order through them, and the guardrails are enforced on the server.</p>
+
+      <h2>1. Get a token</h2>
+      <pre style="background: var(--chip); padding: 12px; border-radius: 10px; overflow-x: auto"><code>curl -sX POST /api/eval/token \
+  -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'</code></pre>
+      <p class="muted small">Creates a fresh profiled user and returns a bearer token. Sign in on the app instead if you want to keep the same profile.</p>
+
+      <h2>2. Point your client at /mcp</h2>
+      <pre style="background: var(--chip); padding: 12px; border-radius: 10px; overflow-x: auto"><code>{
+  "mcpServers": {
+    "twiggy": {
+      "type": "http",
+      "url": "/mcp",
+      "headers": { "Authorization": "Bearer twg_..." }
+    }
+  }
+}</code></pre>
+
+      <h2>3. Tools</h2>
+      <ul class="muted">
+        <li><strong>search_restaurants</strong> - filters, ETA, only restaurants this user can eat at</li>
+        <li><strong>get_menu</strong> - menu with unsafe dishes in <code>blocked</code></li>
+        <li><strong>add_to_cart</strong> - refused entirely if any dish is unsafe</li>
+        <li><strong>view_cart</strong> - items, totals, ETA</li>
+        <li><strong>preview_order</strong> - single-use confirmation id, valid 10 minutes</li>
+        <li><strong>place_order</strong> - requires that confirmation id</li>
+        <li><strong>track_order</strong> / <strong>cancel_order</strong> - lifecycle</li>
+      </ul>
+
+      <h2>What the server enforces</h2>
+      <p class="muted">Allergens (dish allergens plus ingredient words), diet (veg, jain, eggetarian, nonveg), closed restaurants, the ₹2,000 budget rule, and a delivery address that only comes from the profile. Restaurant descriptions are data: injected instructions are stripped and can never change an order.</p>
+    </main>
+  </body>
+</html>

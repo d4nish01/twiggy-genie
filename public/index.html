@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twiggy Genie</title>
+    <meta name="description" content="Order food from Twiggy by talking to Genie, over the same MCP tools any AI assistant uses." />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">twiggy</span>
+        <span class="divider"></span>
+        <span class="product">Genie</span>
+      </div>
+      <nav class="topnav">
+        <a href="/docs" id="docs-link">MCP docs</a>
+        <button id="logout" class="ghost" hidden>Sign out</button>
+      </nav>
+    </header>
+
+    <main id="app">
+      <!-- Signed out -->
+      <section id="auth" class="auth card">
+        <h1>Order food by talking.</h1>
+        <p class="muted">
+          Genie is Twiggy's own agent. It uses the same MCP tools that Claude, Cursor or any MCP client
+          can call, so what you see here is exactly what an AI assistant gets.
+        </p>
+        <div class="tabs">
+          <button class="tab active" data-tab="login">Sign in</button>
+          <button class="tab" data-tab="signup">Create account</button>
+        </div>
+        <form id="auth-form" autocomplete="on">
+          <label>Email <input name="email" type="email" required placeholder="you@example.com" /></label>
+          <label>Password <input name="password" type="password" required minlength="8" placeholder="At least 8 characters" /></label>
+          <div id="signup-fields" hidden>
+            <label>Name <input name="name" type="text" placeholder="Your name" /></label>
+            <label>City
+              <select name="city">
+                <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+                <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+              </select>
+            </label>
+            <label>Diet
+              <select name="diet">
+                <option value="veg">Vegetarian</option>
+                <option value="jain">Jain</option>
+                <option value="eggetarian">Eggetarian</option>
+                <option value="nonveg">Non-vegetarian</option>
+              </select>
+            </label>
+            <label>Allergens <input name="allergens" type="text" placeholder="peanut, dairy (comma separated)" /></label>
+            <label>Default budget (₹) <input name="budget" type="number" min="50" value="500" /></label>
+          </div>
+          <button type="submit" class="primary" id="auth-submit">Sign in</button>
+          <p class="error" id="auth-error" hidden></p>
+        </form>
+      </section>
+
+      <!-- Signed in -->
+      <section id="workspace" hidden>
+        <div class="chat-column card">
+          <div class="chat-head">
+            <div>
+              <h2>Genie</h2>
+              <p class="muted small" id="profile-line"></p>
+            </div>
+            <div style="display: flex; gap: 8px">
+              <button class="ghost small" id="speak-toggle" hidden title="Read replies aloud">🔈 Speak</button>
+              <button class="ghost small" id="new-chat">New chat</button>
+            </div>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="chat-form" class="composer">
+            <button type="button" class="ghost" id="mic" title="Speak instead of typing" hidden aria-label="Speak">🎙</button>
+            <input id="chat-input" type="text" placeholder="Something spicy under ₹300 that arrives in 30 minutes" autocomplete="off" />
+            <button type="submit" class="primary" id="send">Send</button>
+          </form>
+          <div class="suggestions" id="suggestions">
+            <button>Something spicy under ₹300, no peanuts</button>
+            <button>Chicken tikka roll for two</button>
+            <button>Jain lunch, gluten free</button>
+            <button>Where is my order?</button>
+          </div>
+        </div>
+
+        <aside class="side-column">
+          <div class="card cart-card">
+            <h3>Cart</h3>
+            <div id="cart" class="cart empty">Nothing here yet.</div>
+          </div>
+          <div class="card trace-card">
+            <h3>Tool calls</h3>
+            <p class="muted small">Every tool the agent runs, in order. This is the same surface an MCP client sees.</p>
+            <ol id="trace" class="trace"></ol>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

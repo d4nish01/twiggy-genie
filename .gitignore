@@ -1,0 +1,14 @@
+node_modules
+node_modules/
+.env
+.env.local
+*.log
+pgdata/
+.tmp/
+evals/results/*.json
+
+# The dataset belongs to the challenge organisers; only the sample subset is committed.
+data/restaurants.json
+data/dishes.json
+data/intents.json
+data/DATASET-README.md
