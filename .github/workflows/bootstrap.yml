@@ -13,9 +13,9 @@ jobs:
       - name: Unpack the archive and commit the tree
         run: |
           set -e
-          if [ ! -f twiggy-genie.zip ]; then echo "no archive, nothing to do"; exit 0; fi
-          unzip -o twiggy-genie.zip -d .
-          rm -f twiggy-genie.zip
+          if [ ! -f twiggy-tree.zip ]; then echo "no archive, nothing to do"; exit 0; fi
+          unzip -o twiggy-tree.zip -d .
+          rm -f twiggy-genie.zip twiggy-tree.zip
           git config user.name "Twiggy Genie"
           git config user.email "dev@twiggy.local"
           git add -A
