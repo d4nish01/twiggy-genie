@@ -7,7 +7,7 @@ any MCP client can talk to, and a plain HTTP API underneath both.
 All three doors lead to the same service layer, which is the point. The allergy check, the diet
 check and the money check cannot be avoided by talking to a different endpoint.
 
-Live app: _added once the deploy is up_. MCP endpoint: `POST /mcp`. Test token: `POST /api/eval/token`.
+Live app: https://twiggy-genie-v1we.onrender.com. MCP endpoint: `POST /mcp`. Test token: `POST /api/eval/token`.
 
 ## Running it locally
 
