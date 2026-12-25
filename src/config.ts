@@ -24,7 +24,7 @@ export const config = {
   simTimeScale: Number(process.env.SIM_TIME_SCALE ?? 1),
 
   geminiApiKey: process.env.GEMINI_API_KEY ?? '',
-  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite',
 
   isProduction: process.env.NODE_ENV === 'production',
 } as const;
